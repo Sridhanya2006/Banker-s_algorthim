@@ -7,28 +7,23 @@
 
 body{
 font-family:Arial;
-background:linear-gradient(135deg,#667eea,#764ba2);
+background:linear-gradient(135deg,#5f9cff,#8f5eff);
 margin:0;
 padding:0;
 text-align:center;
-color:#333;
 }
 
 .container{
 background:white;
-width:850px;
+width:900px;
 margin:40px auto;
 padding:25px;
-border-radius:12px;
-box-shadow:0 10px 25px rgba(0,0,0,0.3);
+border-radius:10px;
+box-shadow:0 10px 20px rgba(0,0,0,0.3);
 }
 
 h2{
-color:#5a4fcf;
-}
-
-label{
-font-weight:bold;
+color:#4a3aff;
 }
 
 input{
@@ -42,22 +37,16 @@ text-align:center;
 
 button{
 padding:10px 20px;
-margin-top:15px;
+margin:10px;
 border:none;
 border-radius:6px;
 font-size:15px;
 cursor:pointer;
 }
 
-.create{
-background:#3498db;
-color:white;
-}
-
-.calculate{
-background:#2ecc71;
-color:white;
-}
+.create{background:#3498db;color:white;}
+.calc{background:#2ecc71;color:white;}
+.req{background:#e67e22;color:white;}
 
 table{
 margin:auto;
@@ -70,27 +59,15 @@ border:1px solid #aaa;
 padding:6px;
 }
 
-.matrixTitle{
-margin-top:20px;
-color:#444;
-}
-
 .resultBox{
 margin-top:20px;
 padding:15px;
-background:#f8f9ff;
+background:#f4f6ff;
 border-radius:8px;
 }
 
-.safe{
-color:green;
-font-weight:bold;
-}
-
-.unsafe{
-color:red;
-font-weight:bold;
-}
+.safe{color:green;font-weight:bold;}
+.unsafe{color:red;font-weight:bold;}
 
 </style>
 </head>
@@ -101,10 +78,10 @@ font-weight:bold;
 
 <h2>Banker's Algorithm Simulator</h2>
 
-<label>Processes :</label>
+<label>Processes:</label>
 <input type="number" id="p" value="3">
 
-<label>Resources :</label>
+<label>Resources:</label>
 <input type="number" id="r" value="3">
 
 <br>
@@ -113,7 +90,16 @@ font-weight:bold;
 
 <div id="tables"></div>
 
-<button class="calculate" onclick="calculate()">Calculate</button>
+<button class="calc" onclick="safetyCheck()">Run Safety Algorithm</button>
+
+<h3>Resource Request</h3>
+
+Process ID:
+<input id="reqProcess">
+
+<div id="reqInputs"></div>
+
+<button class="req" onclick="requestResources()">Request Resources</button>
 
 <div id="resultArea" class="resultBox"></div>
 
@@ -128,8 +114,7 @@ let r=document.getElementById("r").value
 
 let html=""
 
-html+="<h3 class='matrixTitle'>Allocation Matrix</h3><table>"
-
+html+="<h3>Allocation Matrix</h3><table>"
 for(let i=0;i<p;i++){
 html+="<tr>"
 for(let j=0;j<r;j++){
@@ -137,12 +122,9 @@ html+=`<td><input id="alloc${i}${j}" value="0"></td>`
 }
 html+="</tr>"
 }
-
 html+="</table>"
 
-
-html+="<h3 class='matrixTitle'>Max Matrix</h3><table>"
-
+html+="<h3>Max Matrix</h3><table>"
 for(let i=0;i<p;i++){
 html+="<tr>"
 for(let j=0;j<r;j++){
@@ -150,23 +132,27 @@ html+=`<td><input id="max${i}${j}" value="0"></td>`
 }
 html+="</tr>"
 }
-
 html+="</table>"
 
-
-html+="<h3 class='matrixTitle'>Available Resources</h3>"
-
+html+="<h3>Available Resources</h3>"
 for(let j=0;j<r;j++){
 html+=`<input id="avail${j}" value="0">`
 }
 
 document.getElementById("tables").innerHTML=html
 
+let req=""
+for(let j=0;j<r;j++){
+req+=`<input id="req${j}" value="0">`
+}
+
+document.getElementById("reqInputs").innerHTML=req
+
 }
 
 
 
-function calculate(){
+function getData(){
 
 let p=parseInt(document.getElementById("p").value)
 let r=parseInt(document.getElementById("r").value)
@@ -197,10 +183,19 @@ for(let j=0;j<r;j++){
 avail[j]=parseInt(document.getElementById(`avail${j}`).value)
 }
 
+return {p,r,alloc,max,need,avail}
+
+}
 
 
+
+function isSafe(data){
+
+let {p,r,alloc,need,avail}=data
+
+let work=[...avail]
 let finish=new Array(p).fill(false)
-let safeSeq=[]
+let seq=[]
 
 for(let k=0;k<p;k++){
 
@@ -211,21 +206,16 @@ if(!finish[i]){
 let possible=true
 
 for(let j=0;j<r;j++){
-
-if(need[i][j]>avail[j]){
-possible=false
-break
-}
-
+if(need[i][j]>work[j]) possible=false
 }
 
 if(possible){
 
 for(let j=0;j<r;j++){
-avail[j]+=alloc[i][j]
+work[j]+=alloc[i][j]
 }
 
-safeSeq.push("P"+i)
+seq.push("P"+i)
 finish[i]=true
 
 }
@@ -236,40 +226,87 @@ finish[i]=true
 
 }
 
+return {safe: seq.length==p, seq}
+
+}
 
 
-let needTable="<h3>Need Matrix</h3><table>"
 
-for(let i=0;i<p;i++){
+function safetyCheck(){
 
-needTable+="<tr>"
+let data=getData()
+
+let result=isSafe(data)
+
+let text="<h3>Safety Algorithm Result</h3>"
+
+if(result.safe){
+
+text+=`<div class='safe'>System is in SAFE state</div>`
+text+=`Safe Sequence: ${result.seq.join(" → ")}`
+
+}else{
+
+text+=`<div class='unsafe'>System is in UNSAFE state</div>`
+
+}
+
+document.getElementById("resultArea").innerHTML=text
+
+}
+
+
+
+function requestResources(){
+
+let data=getData()
+
+let {p,r,alloc,max,need,avail}=data
+
+let pid=parseInt(document.getElementById("reqProcess").value)
+
+let req=[]
 
 for(let j=0;j<r;j++){
-needTable+="<td>"+need[i][j]+"</td>"
+req[j]=parseInt(document.getElementById(`req${j}`).value)
 }
 
-needTable+="</tr>"
+for(let j=0;j<r;j++){
 
+if(req[j]>need[pid][j]){
+document.getElementById("resultArea").innerHTML=
+"<div class='unsafe'>Error: Request exceeds maximum need</div>"
+return
 }
 
-needTable+="</table>"
-
-
-let resultHTML=needTable+"<br>"
-
-if(safeSeq.length==p){
-
-resultHTML+=`<div class='safe'>Safe Sequence : ${safeSeq.join(" → ")}</div>`
-
+if(req[j]>avail[j]){
+document.getElementById("resultArea").innerHTML=
+"<div class='unsafe'>Resources not available → Request denied</div>"
+return
 }
-
-else{
-
-resultHTML+=`<div class='unsafe'>System is NOT in Safe State</div>`
 
 }
 
-document.getElementById("resultArea").innerHTML=resultHTML
+for(let j=0;j<r;j++){
+avail[j]-=req[j]
+alloc[pid][j]+=req[j]
+need[pid][j]-=req[j]
+}
+
+let result=isSafe({p,r,alloc,need,avail})
+
+if(result.safe){
+
+document.getElementById("resultArea").innerHTML=
+`<div class='safe'>System remains SAFE → Resources safely granted</div>
+Safe Sequence: ${result.seq.join(" → ")}`
+
+}else{
+
+document.getElementById("resultArea").innerHTML=
+"<div class='unsafe'>Request denied to avoid DEADLOCK</div>"
+
+}
 
 }
 
