@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Banker's Algorithm Simulator</title>
+
+<style>
+
+body{
+font-family:Arial;
+background:linear-gradient(135deg,#667eea,#764ba2);
+margin:0;
+padding:0;
+text-align:center;
+color:#333;
+}
+
+.container{
+background:white;
+width:850px;
+margin:40px auto;
+padding:25px;
+border-radius:12px;
+box-shadow:0 10px 25px rgba(0,0,0,0.3);
+}
+
+h2{
+color:#5a4fcf;
+}
+
+label{
+font-weight:bold;
+}
+
+input{
+width:55px;
+padding:6px;
+margin:3px;
+border-radius:5px;
+border:1px solid #ccc;
+text-align:center;
+}
+
+button{
+padding:10px 20px;
+margin-top:15px;
+border:none;
+border-radius:6px;
+font-size:15px;
+cursor:pointer;
+}
+
+.create{
+background:#3498db;
+color:white;
+}
+
+.calculate{
+background:#2ecc71;
+color:white;
+}
+
+table{
+margin:auto;
+margin-top:10px;
+border-collapse:collapse;
+}
+
+td{
+border:1px solid #aaa;
+padding:6px;
+}
+
+.matrixTitle{
+margin-top:20px;
+color:#444;
+}
+
+.resultBox{
+margin-top:20px;
+padding:15px;
+background:#f8f9ff;
+border-radius:8px;
+}
+
+.safe{
+color:green;
+font-weight:bold;
+}
+
+.unsafe{
+color:red;
+font-weight:bold;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>Banker's Algorithm Simulator</h2>
+
+<label>Processes :</label>
+<input type="number" id="p" value="3">
+
+<label>Resources :</label>
+<input type="number" id="r" value="3">
+
+<br>
+
+<button class="create" onclick="createTables()">Create Tables</button>
+
+<div id="tables"></div>
+
+<button class="calculate" onclick="calculate()">Calculate</button>
+
+<div id="resultArea" class="resultBox"></div>
+
+</div>
+
+<script>
+
+function createTables(){
+
+let p=document.getElementById("p").value
+let r=document.getElementById("r").value
+
+let html=""
+
+html+="<h3 class='matrixTitle'>Allocation Matrix</h3><table>"
+
+for(let i=0;i<p;i++){
+html+="<tr>"
+for(let j=0;j<r;j++){
+html+=`<td><input id="alloc${i}${j}" value="0"></td>`
+}
+html+="</tr>"
+}
+
+html+="</table>"
+
+
+html+="<h3 class='matrixTitle'>Max Matrix</h3><table>"
+
+for(let i=0;i<p;i++){
+html+="<tr>"
+for(let j=0;j<r;j++){
+html+=`<td><input id="max${i}${j}" value="0"></td>`
+}
+html+="</tr>"
+}
+
+html+="</table>"
+
+
+html+="<h3 class='matrixTitle'>Available Resources</h3>"
+
+for(let j=0;j<r;j++){
+html+=`<input id="avail${j}" value="0">`
+}
+
+document.getElementById("tables").innerHTML=html
+
+}
+
+
+
+function calculate(){
+
+let p=parseInt(document.getElementById("p").value)
+let r=parseInt(document.getElementById("r").value)
+
+let alloc=[]
+let max=[]
+let need=[]
+let avail=[]
+
+for(let i=0;i<p;i++){
+
+alloc[i]=[]
+max[i]=[]
+need[i]=[]
+
+for(let j=0;j<r;j++){
+
+alloc[i][j]=parseInt(document.getElementById(`alloc${i}${j}`).value)
+max[i][j]=parseInt(document.getElementById(`max${i}${j}`).value)
+
+need[i][j]=max[i][j]-alloc[i][j]
+
+}
+
+}
+
+for(let j=0;j<r;j++){
+avail[j]=parseInt(document.getElementById(`avail${j}`).value)
+}
+
+
+
+let finish=new Array(p).fill(false)
+let safeSeq=[]
+
+for(let k=0;k<p;k++){
+
+for(let i=0;i<p;i++){
+
+if(!finish[i]){
+
+let possible=true
+
+for(let j=0;j<r;j++){
+
+if(need[i][j]>avail[j]){
+possible=false
+break
+}
+
+}
+
+if(possible){
+
+for(let j=0;j<r;j++){
+avail[j]+=alloc[i][j]
+}
+
+safeSeq.push("P"+i)
+finish[i]=true
+
+}
+
+}
+
+}
+
+}
+
+
+
+let needTable="<h3>Need Matrix</h3><table>"
+
+for(let i=0;i<p;i++){
+
+needTable+="<tr>"
+
+for(let j=0;j<r;j++){
+needTable+="<td>"+need[i][j]+"</td>"
+}
+
+needTable+="</tr>"
+
+}
+
+needTable+="</table>"
+
+
+let resultHTML=needTable+"<br>"
+
+if(safeSeq.length==p){
+
+resultHTML+=`<div class='safe'>Safe Sequence : ${safeSeq.join(" → ")}</div>`
+
+}
+
+else{
+
+resultHTML+=`<div class='unsafe'>System is NOT in Safe State</div>`
+
+}
+
+document.getElementById("resultArea").innerHTML=resultHTML
+
+}
+
+</script>
+
+</body>
+</html>
